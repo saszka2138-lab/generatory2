@@ -24,7 +24,8 @@ import java.util.Random;
 
 /** Ozdoby: wlasne niebo i czasteczki wokol gracza. */
 public class Efekty {
-    public static final String[] CZASTKI = {"Kwadraty", "Kółka", "Sześciokąty", "Gwiazdki"};
+    public static final String[] CZASTKI = {"Kwadraty", "Kółka", "Sześciokąty", "Gwiazdki",
+            "Serca", "Błyski", "Śnieżynki", "Kwiatki", "Pierścienie", "Księżyce"};
 
     private static final int PASY = 48;
     private static final int KLINY = 96;
@@ -84,7 +85,9 @@ public class Efekty {
             float y = (float) (i.y() + i.vy() * t - 4 * t * t - kamera.y);
             float z = (float) (i.z() + i.vz() * t - kamera.z);
             int alfa = (int) (255 * (1 - (teraz - i.start()) / (double) CZAS_ISKRY));
-            ksztalt(b, m, x, y, z, prawo, gora, rozmiar, ksztalt, (alfa << 24) | (w.kolorHit & 0xFFFFFF));
+            // kazda iskra obraca sie w swoim tempie
+            float kat = (float) (t * 5 * Math.signum(i.vx()) + i.vz());
+            ksztalt(b, m, x, y, z, prawo, gora, rozmiar, ksztalt, (alfa << 24) | (w.kolorHit & 0xFFFFFF), kat);
         }
         rysuj(b);
     }
@@ -132,34 +135,146 @@ public class Efekty {
                     if (dal > zasieg || dal < 1) continue;
                     // im dalej, tym bardziej przezroczyste
                     int alfa = (int) (230 * Math.min(1, (zasieg - dal) / 5));
+                    double faza = los(x, y, z, 4) * 2 * Math.PI;
+                    double sek = (System.currentTimeMillis() % 3600000L) / 1000.0;
+                    // serca i ksiezyce tylko sie kolysza, reszta powoli wiruje
+                    float kat = (float) (ksztalt == 4 || ksztalt == 9
+                            ? Math.sin(sek * 1.5 + faza) * 0.35 : sek * 0.8 + faza);
                     ksztalt(b, m, dx, dy, dz, prawo, gora, rozmiar, ksztalt,
-                            (alfa << 24) | (w.kolorCzastek & 0xFFFFFF));
+                            (alfa << 24) | (w.kolorCzastek & 0xFFFFFF), kat);
                 }
             }
         }
         rysuj(b);
     }
 
+    /** Jedna czastka: miekka poswiata i wybrany wzor, obrocony o kat. */
     private static void ksztalt(BufferBuilder b, Matrix4f m, float x, float y, float z,
-                                Vector3f prawo, Vector3f gora, float r, int ksztalt, int kolor) {
-        int rogi = switch (ksztalt) {
-            case 0 -> 4;
-            case 1 -> 16;
-            case 2 -> 6;
-            default -> 10;
-        };
-        for (int i = 0; i < rogi; i++) {
-            b.vertex(m, x, y, z).color(kolor);
-            for (int j = i; j <= i + 1; j++) {
-                double kat = 2 * Math.PI * j / rogi + (ksztalt == 0 ? Math.PI / 4 : Math.PI / 2);
-                // gwiazdka: co drugi rog blizej srodka
-                float dl = ksztalt == 3 && j % 2 == 1 ? r * 0.45f : r;
-                float a = (float) Math.cos(kat) * dl;
-                float c = (float) Math.sin(kat) * dl;
-                b.vertex(m, x + prawo.x * a + gora.x * c, y + prawo.y * a + gora.y * c,
-                        z + prawo.z * a + gora.z * c).color(kolor);
+                                Vector3f prawo, Vector3f gora, float r, int ksztalt, int kolor, float kat) {
+        float cos = (float) Math.cos(kat), sin = (float) Math.sin(kat);
+        // osie czastki obrocone w plaszczyznie ekranu
+        Vector3f u = new Vector3f(prawo).mul(cos).add(gora.x * sin, gora.y * sin, gora.z * sin);
+        Vector3f v = new Vector3f(gora).mul(cos).sub(prawo.x * sin, prawo.y * sin, prawo.z * sin);
+        Vector3f s = new Vector3f(x, y, z);
+        int alfa = kolor >>> 24;
+        int blask = (alfa / 4 << 24) | (kolor & 0xFFFFFF);
+        int zero = kolor & 0xFFFFFF;
+        // srodek jasniejszy niz brzegi
+        int jasny = (alfa << 24) | rozjasnij(kolor);
+
+        for (int i = 0; i < 8; i++) {
+            double a1 = i * Math.PI / 4, a2 = (i + 1) * Math.PI / 4;
+            wierzch(b, m, s, u, v, 0, 0, blask);
+            wierzch(b, m, s, u, v, Math.cos(a1) * r * 2.2, Math.sin(a1) * r * 2.2, zero);
+            wierzch(b, m, s, u, v, Math.cos(a2) * r * 2.2, Math.sin(a2) * r * 2.2, zero);
+        }
+
+        switch (ksztalt) {
+            case 6 -> { // sniezynka: szesc ramion z galazkami
+                for (int i = 0; i < 6; i++) {
+                    double a = i * Math.PI / 3;
+                    double cx = Math.cos(a), cy = Math.sin(a);
+                    double dl = r * 1.5, sr = r * 0.11;
+                    kreska(b, m, s, u, v, 0, 0, cx * dl, cy * dl, sr, jasny, kolor);
+                    for (int strona = -1; strona <= 1; strona += 2) {
+                        double bok = a + strona * Math.PI / 4;
+                        kreska(b, m, s, u, v, cx * dl * 0.55, cy * dl * 0.55,
+                                cx * dl * 0.55 + Math.cos(bok) * r * 0.55,
+                                cy * dl * 0.55 + Math.sin(bok) * r * 0.55, sr * 0.8, kolor, kolor);
+                    }
+                }
+            }
+            case 8 -> { // pierscien
+                for (int i = 0; i < 20; i++) {
+                    double a1 = i * Math.PI / 10, a2 = (i + 1) * Math.PI / 10;
+                    pas(b, m, s, u, v,
+                            Math.cos(a1) * r * 1.2, Math.sin(a1) * r * 1.2, Math.cos(a2) * r * 1.2, Math.sin(a2) * r * 1.2,
+                            Math.cos(a1) * r * 0.8, Math.sin(a1) * r * 0.8, Math.cos(a2) * r * 0.8, Math.sin(a2) * r * 0.8,
+                            kolor, jasny);
+                }
+            }
+            case 9 -> { // polksiezyc
+                for (int i = 0; i < 16; i++) {
+                    double a1 = -Math.PI / 2 + i * Math.PI / 16, a2 = a1 + Math.PI / 16;
+                    pas(b, m, s, u, v,
+                            r * 0.65 - Math.cos(a1) * r * 1.3, Math.sin(a1) * r * 1.3, r * 0.65 - Math.cos(a2) * r * 1.3, Math.sin(a2) * r * 1.3,
+                            r * 0.65 - Math.cos(a1) * r * 0.45, Math.sin(a1) * r * 1.3, r * 0.65 - Math.cos(a2) * r * 0.45, Math.sin(a2) * r * 1.3,
+                            kolor, jasny);
+                }
+            }
+            default -> {
+                int rogi = switch (ksztalt) {
+                    case 0 -> 4;
+                    case 1 -> 16;
+                    case 2 -> 6;
+                    case 3 -> 10;
+                    case 7 -> 40;
+                    default -> 32;
+                };
+                for (int i = 0; i < rogi; i++) {
+                    wierzch(b, m, s, u, v, 0, 0, jasny);
+                    for (int j = i; j <= i + 1; j++) {
+                        double t = 2 * Math.PI * j / rogi;
+                        double px, py;
+                        if (ksztalt == 4) { // serce
+                            double sn = Math.sin(t);
+                            px = sn * sn * sn * r * 1.3;
+                            py = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))
+                                    / 16 * r * 1.3;
+                        } else if (ksztalt == 5) { // blysk o czterech ramionach
+                            double cs = Math.cos(t), sn = Math.sin(t);
+                            px = cs * cs * cs * r * 1.8;
+                            py = sn * sn * sn * r * 1.8;
+                        } else {
+                            double a = t + (ksztalt == 0 ? Math.PI / 4 : Math.PI / 2);
+                            double dl = r;
+                            if (ksztalt == 3 && j % 2 == 1) dl = r * 0.45; // gwiazdka
+                            if (ksztalt == 7) dl = r * (0.45 + 0.9 * Math.abs(Math.cos(2.5 * t))); // piec platkow
+                            px = Math.cos(a) * dl;
+                            py = Math.sin(a) * dl;
+                        }
+                        wierzch(b, m, s, u, v, px, py, kolor);
+                    }
+                }
             }
         }
+    }
+
+    private static int rozjasnij(int kolor) {
+        int r = ((kolor >> 16 & 255) + 255) / 2;
+        int g = ((kolor >> 8 & 255) + 255) / 2;
+        int n = ((kolor & 255) + 255) / 2;
+        return r << 16 | g << 8 | n;
+    }
+
+    private static void wierzch(BufferBuilder b, Matrix4f m, Vector3f s, Vector3f u, Vector3f v,
+                                double a, double c, int kolor) {
+        float fa = (float) a, fc = (float) c;
+        b.vertex(m, s.x + u.x * fa + v.x * fc, s.y + u.y * fa + v.y * fc, s.z + u.z * fa + v.z * fc).color(kolor);
+    }
+
+    /** Czworokat z dwoch trojkatow: brzeg zewnetrzny (1-2) i wewnetrzny (3-4). */
+    private static void pas(BufferBuilder b, Matrix4f m, Vector3f s, Vector3f u, Vector3f v,
+                            double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4,
+                            int zewn, int wewn) {
+        wierzch(b, m, s, u, v, x1, y1, zewn);
+        wierzch(b, m, s, u, v, x2, y2, zewn);
+        wierzch(b, m, s, u, v, x4, y4, wewn);
+        wierzch(b, m, s, u, v, x1, y1, zewn);
+        wierzch(b, m, s, u, v, x4, y4, wewn);
+        wierzch(b, m, s, u, v, x3, y3, wewn);
+    }
+
+    private static void kreska(BufferBuilder b, Matrix4f m, Vector3f s, Vector3f u, Vector3f v,
+                               double x1, double y1, double x2, double y2, double grubosc, int kolor1, int kolor2) {
+        double dl = Math.hypot(x2 - x1, y2 - y1);
+        double nx = -(y2 - y1) / dl * grubosc, ny = (x2 - x1) / dl * grubosc;
+        wierzch(b, m, s, u, v, x1 + nx, y1 + ny, kolor1);
+        wierzch(b, m, s, u, v, x2 + nx, y2 + ny, kolor2);
+        wierzch(b, m, s, u, v, x2 - nx, y2 - ny, kolor2);
+        wierzch(b, m, s, u, v, x1 + nx, y1 + ny, kolor1);
+        wierzch(b, m, s, u, v, x2 - nx, y2 - ny, kolor2);
+        wierzch(b, m, s, u, v, x1 - nx, y1 - ny, kolor1);
     }
 
     private static void rysuj(BufferBuilder b) {

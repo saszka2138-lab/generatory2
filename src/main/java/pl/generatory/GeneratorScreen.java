@@ -337,9 +337,12 @@ public class GeneratorScreen extends Screen {
     private void initHit() {
         Zapis.Wyglad w = Zapis.WYGLAD;
         for (int i = 0; i < Efekty.CZASTKI.length; i++) {
-            int ksztalt = i;
-            bindowalny(opcjaNieba(Efekty.CZASTKI[i], 6 + (i % 2) * 77, 33 + (i / 2) * 18, 75,
-                    () -> w.stylHit = ksztalt, () -> w.stylHit == ksztalt), "hksztalt:" + ksztalt);
+            int wzor = i;
+            bindowalny(wysuwany(new Ikona(ox + 6 + (i % 5) * 31, oy + 33 + (i / 5) * 18, wzor, b -> {
+                w.stylHit = wzor;
+                Zapis.zapiszWyglad();
+                clearAndInit();
+            }, () -> w.stylHit == wzor)), "hksztalt:" + wzor);
         }
         for (int i = 0; i < KOLORY.length; i++) {
             int kolor = KOLORY[i];
@@ -378,9 +381,12 @@ public class GeneratorScreen extends Screen {
     private void initCzastki() {
         Zapis.Wyglad w = Zapis.WYGLAD;
         for (int i = 0; i < Efekty.CZASTKI.length; i++) {
-            int ksztalt = i;
-            bindowalny(opcjaNieba(Efekty.CZASTKI[i], 6 + (i % 2) * 77, 33 + (i / 2) * 18, 75,
-                    () -> w.stylCzastek = ksztalt, () -> w.stylCzastek == ksztalt), "ksztalt:" + ksztalt);
+            int wzor = i;
+            bindowalny(wysuwany(new Ikona(ox + 6 + (i % 5) * 31, oy + 33 + (i / 5) * 18, wzor, b -> {
+                w.stylCzastek = wzor;
+                Zapis.zapiszWyglad();
+                clearAndInit();
+            }, () -> w.stylCzastek == wzor)), "ksztalt:" + wzor);
         }
         for (int i = 0; i < KOLORY.length; i++) {
             int kolor = KOLORY[i];
@@ -1441,6 +1447,40 @@ public class GeneratorScreen extends Screen {
                 rama(context, x, y, 75, 22, 5, 0xFFFFFFFF);
             } else if (isHovered()) {
                 rama(context, x, y, 75, 22, 5, 0xC0FFFFFF);
+            }
+        }
+    }
+
+    /** Przycisk z obrazkiem wzoru czastki. */
+    private static class Ikona extends Szklany {
+        private static final String[][] OBRAZKI = {
+            {".........", ".#######.", ".#######.", ".#######.", ".#######.", ".#######.", ".#######.", ".#######.", "........."},
+            {"...###...", ".#######.", ".#######.", "#########", "#########", "#########", ".#######.", ".#######.", "...###..."},
+            {"....#....", "..#####..", "#########", "#########", "#########", "#########", "#########", "..#####..", "....#...."},
+            {"....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..#####..", ".###.###.", ".#.....#."},
+            {".........", ".##...##.", "####.####", "#########", "#########", ".#######.", "..#####..", "...###...", "....#...."},
+            {"....#....", "....#....", "...###...", "..#####..", "#########", "..#####..", "...###...", "....#....", "....#...."},
+            {"....#....", ".#.###.#.", "..#.#.#..", ".#.###.#.", "#########", ".#.###.#.", "..#.#.#..", ".#.###.#.", "....#...."},
+            {"...###...", "...###...", ".#..#..#.", "###.#.###", "####.####", "..##.##..", ".###.###.", ".##...##.", "........."},
+            {"..#####..", ".##...##.", "##.....##", "#.......#", "#.......#", "#.......#", "##.....##", ".##...##.", "..#####.."},
+            {"....###..", "..###....", ".###.....", ".###.....", ".###.....", ".###.....", ".####....", "..####...", "....###.."}};
+        private final int wzor;
+
+        Ikona(int x, int y, int wzor, PressAction akcja, BooleanSupplier wybrany) {
+            super(x, y, 28, 16, Text.empty(), akcja, wybrany);
+            this.wzor = wzor;
+        }
+
+        @Override
+        protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+            super.renderWidget(context, mouseX, mouseY, delta);
+            // przy zbindowanym klawiszu zamiast obrazka jest jego nazwa
+            if (!getMessage().getString().isEmpty()) return;
+            int x = getX() + (getWidth() - 9) / 2, y = getY() + (getHeight() - 9) / 2;
+            for (int i = 0; i < 9; i++) {
+                for (int j = 0; j < 9; j++) {
+                    if (OBRAZKI[wzor][i].charAt(j) == '#') context.fill(x + j, y + i, x + j + 1, y + i + 1, 0xFFFFFFFF);
+                }
             }
         }
     }

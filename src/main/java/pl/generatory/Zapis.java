@@ -124,6 +124,8 @@ public class Zapis {
             case "odstep" -> w.odstep = (w.odstep + 1) % 4;
             case "hwielkosc" -> w.rozmiarHit = (w.rozmiarHit + 1) % 4;
             case "reset" -> w.proporcje = 1f;
+            case "wzor" -> w.stylCzastek = Math.floorMod(w.stylCzastek + 1, Efekty.CZASTKI.length);
+            case "hwzor" -> w.stylHit = Math.floorMod(w.stylHit + 1, Efekty.CZASTKI.length);
             case "szklo" -> w.tlo = 0;
             case "matowy" -> w.tlo = 1;
             // opcje generatorow z klawisza dzialaja na wszystkie generatory
