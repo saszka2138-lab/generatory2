@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "pl.generatory.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererMixin",
+    "ItemRendererMixin",
+    "HeldItemRendererMixin",
+    "InGameOverlayRendererMixin",
+    "OverlayTextureAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

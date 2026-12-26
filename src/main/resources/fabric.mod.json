@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "generatory",
+  "version": "2.0.0",
+  "name": "KVXCvis",
+  "description": "Podswietla na zielono bloki w zaznaczonych generatorach.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "pl.generatory.GeneratoryMod"
+    ]
+  },
+  "mixins": [
+    "generatory.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": ">=1.21 <=1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
